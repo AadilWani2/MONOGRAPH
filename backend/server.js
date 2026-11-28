@@ -8,7 +8,18 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
+const allowedOrigins = [
+  "http://localhost:5173",
+  process.env.FRONTEND_URL
+].filter(Boolean);
+
+app.use(
+  cors({
+    origin: allowedOrigins,
+    methods: ["GET", "POST", "OPTIONS"],
+    credentials: true
+  })
+);
 app.use(express.json());
 
 app.get("/api/health", (_req, res) => {
@@ -26,5 +37,5 @@ app.use((err, _req, res, _next) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`MONOGRAPH Tier-3 API running on http://localhost:${PORT}`);
+  console.log(`MONOGRAPH Tier-3 API running on port ${PORT}`);
 });
