@@ -15,28 +15,29 @@ export default function Hero({ onOpenContact }) {
   const portalWrapperRef = useRef(null);
   const canHover = useCanHover();
 
+  // Finishes expanding right as the section reaches the marquee below—zero dead scroll
   const { scrollYProgress } = useScroll({
     target: portalWrapperRef,
-    offset: ["start 82%", "start 22%"]
+    offset: ["start 88%", "start 26%"]
   });
 
-  // Pure GPU transform (scale + borderRadius) instead of CPU-heavy clip-path
+  // Compact capsule on both desktop (0.56) and mobile (0.62) -> full-width (1)
   const portalScale = useTransform(
     scrollYProgress,
     [0, 1],
-    [canHover ? 0.56 : 0.84, 1]
+    [canHover ? 0.56 : 0.62, 1]
   );
   const portalRadius = useTransform(
     scrollYProgress,
     [0, 1],
-    [canHover ? 999 : 48, 0]
+    [999, 0]
   );
 
   // Subtle counter-zoom on the inner image
   const imageScale = useTransform(scrollYProgress, [0, 1], [1.15, 1]);
 
   const centerPillOpacity = useTransform(scrollYProgress, [0, 0.4], [1, 0]);
-  const fullHudOpacity = useTransform(scrollYProgress, [0.45, 0.9], [0, 1]);
+  const fullHudOpacity = useTransform(scrollYProgress, [0.5, 0.95], [0, 1]);
 
   // Desktop-only 3D tilt
   const mouseX = useMotionValue(0);
@@ -65,8 +66,8 @@ export default function Hero({ onOpenContact }) {
   };
 
   return (
-    <section className="relative pt-28 sm:pt-36 pb-6 bg-[#09090B] overflow-x-clip">
-      {/* Zero-blur radial gradient (replaces laggy blur-[150px] on mobile GPUs) */}
+    <section className="relative pt-28 sm:pt-36 pb-0 bg-[#09090B] overflow-x-clip">
+      {/* Zero-blur radial gradient */}
       <div
         aria-hidden="true"
         style={{
@@ -135,85 +136,83 @@ export default function Hero({ onOpenContact }) {
         </div>
       </div>
 
-      {/* Hardware-Composited Expanding Portal */}
+      {/* Tight-coupled Portal Container — expands to full width right into the Marquee */}
       <div
         ref={portalWrapperRef}
         onMouseMove={handlePortalMouseMove}
         onMouseLeave={handlePortalMouseLeave}
         style={{ perspective: canHover ? 1200 : "none" }}
-        className="relative mt-12 sm:mt-16 h-[74vh] sm:h-[88vh]"
+        className="relative mt-12 sm:mt-16 h-[44vh] sm:h-[66vh] w-full flex items-center justify-center"
       >
-        <div className="sticky top-20 sm:top-24 h-[46vh] sm:h-[66vh] w-full flex items-center justify-center">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.75, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
+          style={{
+            scale: portalScale,
+            borderRadius: portalRadius,
+            rotateX: canHover ? rotateX : 0,
+            rotateY: canHover ? rotateY : 0
+          }}
+          className="group relative h-full w-full overflow-hidden bg-zinc-900 will-change-transform transform-gpu"
+        >
+          <motion.img
+            style={{ scale: imageScale }}
+            src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1600&q=80"
+            alt="Monograph Kinetic Showreel"
+            className="h-full w-full object-cover opacity-90 will-change-transform"
+          />
+
+          <div className="absolute inset-0 bg-gradient-to-t from-[#09090B]/90 via-black/20 to-black/25" />
+
+          {/* Compact Pill Center Label */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.75, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            style={{
-              scale: portalScale,
-              borderRadius: portalRadius,
-              rotateX: canHover ? rotateX : 0,
-              rotateY: canHover ? rotateY : 0
-            }}
-            className="group relative h-full w-full overflow-hidden bg-zinc-900 will-change-transform transform-gpu"
+            style={{ opacity: centerPillOpacity }}
+            className="pointer-events-none absolute inset-0 flex items-center justify-center"
           >
-            <motion.img
-              style={{ scale: imageScale }}
-              src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1600&q=80"
-              alt="Monograph Kinetic Showreel"
-              className="h-full w-full object-cover opacity-90 will-change-transform"
-            />
-
-            <div className="absolute inset-0 bg-gradient-to-t from-[#09090B]/90 via-black/20 to-black/25" />
-
-            {/* Compact Pill Center Label */}
-            <motion.div
-              style={{ opacity: centerPillOpacity }}
-              className="pointer-events-none absolute inset-0 flex items-center justify-center"
-            >
-              <div className="inline-flex items-center gap-3 rounded-full border border-white/25 bg-black/75 px-5 py-2.5 shadow-xl">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100 text-zinc-950">
-                  <Play className="h-3.5 w-3.5 fill-zinc-950 ml-0.5" />
-                </span>
-                <span className="font-mono-code text-[11px] uppercase tracking-widest text-white">
-                  REEL 2026 // SCROLL
-                </span>
-              </div>
-            </motion.div>
-
-            {/* Full-Screen Expanded HUD */}
-            <motion.div style={{ opacity: fullHudOpacity }}>
-              <div className="absolute top-5 left-5 right-5 sm:top-8 sm:left-10 sm:right-10 flex items-center justify-between font-mono-code text-[11px] uppercase tracking-widest text-zinc-300/85">
-                <span>REEL // 01 — INTERACTIVE SYSTEMS</span>
-                <span className="hidden sm:inline">60–120 FPS HARDWARE ACCELERATED</span>
-              </div>
-
-              <div className="absolute bottom-5 left-5 right-5 sm:bottom-8 sm:left-10 sm:right-10 flex flex-wrap items-end justify-between gap-4">
-                <a
-                  href="#work"
-                  className="inline-flex items-center gap-3.5 group/btn"
-                >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-zinc-100 text-zinc-950 transition-transform duration-300 group-hover/btn:scale-110">
-                    <Play className="h-4 w-4 fill-zinc-950 ml-0.5" />
-                  </span>
-                  <div>
-                    <p className="font-mono-code text-[10px] uppercase tracking-widest text-zinc-400">
-                      FEATURED CASE INDEX
-                    </p>
-                    <p className="font-display text-sm sm:text-lg font-bold text-white">
-                      Explore Selected Flagships
-                    </p>
-                  </div>
-                </a>
-
-                <div className="hidden sm:flex items-center gap-6 rounded-full border border-white/15 bg-black/70 px-5 py-2 font-mono-code text-[11px] text-zinc-300">
-                  <span>INP &lt; 16MS</span>
-                  <span className="h-3 w-[1px] bg-white/20" />
-                  <span>FULL ARCHIVE BELOW ↓</span>
-                </div>
-              </div>
-            </motion.div>
+            <div className="inline-flex items-center gap-2.5 sm:gap-3 rounded-full border border-white/25 bg-black/75 px-4 py-2 sm:px-5 sm:py-2.5 shadow-xl">
+              <span className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-zinc-100 text-zinc-950">
+                <Play className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-zinc-950 ml-0.5" />
+              </span>
+              <span className="font-mono-code text-[10px] sm:text-[11px] uppercase tracking-widest text-white">
+                REEL 2026 // SCROLL
+              </span>
+            </div>
           </motion.div>
-        </div>
+
+          {/* Full-Screen Expanded HUD */}
+          <motion.div style={{ opacity: fullHudOpacity }}>
+            <div className="absolute top-5 left-5 right-5 sm:top-8 sm:left-10 sm:right-10 flex items-center justify-between font-mono-code text-[11px] uppercase tracking-widest text-zinc-300/85">
+              <span>REEL // 01 — INTERACTIVE SYSTEMS</span>
+              <span className="hidden sm:inline">60–120 FPS HARDWARE ACCELERATED</span>
+            </div>
+
+            <div className="absolute bottom-5 left-5 right-5 sm:bottom-8 sm:left-10 sm:right-10 flex flex-wrap items-end justify-between gap-4">
+              <a
+                href="#work"
+                className="inline-flex items-center gap-3.5 group/btn"
+              >
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-zinc-100 text-zinc-950 transition-transform duration-300 group-hover/btn:scale-110">
+                  <Play className="h-4 w-4 fill-zinc-950 ml-0.5" />
+                </span>
+                <div>
+                  <p className="font-mono-code text-[10px] uppercase tracking-widest text-zinc-400">
+                    FEATURED CASE INDEX
+                  </p>
+                  <p className="font-display text-sm sm:text-lg font-bold text-white">
+                    Explore Selected Flagships
+                  </p>
+                </div>
+              </a>
+
+              <div className="hidden sm:flex items-center gap-6 rounded-full border border-white/15 bg-black/70 px-5 py-2 font-mono-code text-[11px] text-zinc-300">
+                <span>INP &lt; 16MS</span>
+                <span className="h-3 w-[1px] bg-white/20" />
+                <span>FULL ARCHIVE BELOW ↓</span>
+              </div>
+            </div>
+          </motion.div>
+        </motion.div>
       </div>
     </section>
   );
