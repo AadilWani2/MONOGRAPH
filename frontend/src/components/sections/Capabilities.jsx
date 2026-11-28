@@ -86,7 +86,7 @@ export default function Capabilities() {
                   delay: idx * 0.06
                 }}
                 style={{ top: `${96 + idx * 18}px` }}
-                className="sticky rounded-3xl border border-white/10 bg-[#111114]/95 backdrop-blur-xl p-7 sm:p-10 shadow-2xl"
+                className="sticky rounded-3xl border border-white/10 bg-[#111114] md:bg-[#111114]/95 md:backdrop-blur-xl p-7 sm:p-10 shadow-2xl will-change-transform transform-gpu"
               >
                 <div className="flex items-center justify-between">
                   <span className="font-mono-code text-xs text-zinc-400">

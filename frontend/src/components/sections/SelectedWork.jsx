@@ -18,9 +18,7 @@ function MobileParallaxCard({ project }) {
     offset: ["start end", "end start"]
   });
 
-  // Smooth touch-scroll depth parallax for mobile viewports
-  const imgY = useTransform(scrollYProgress, [0, 1], ["-8%", "8%"]);
-  const imgScale = useTransform(scrollYProgress, [0, 0.5, 1], [1.14, 1.04, 1.14]);
+  const imgY = useTransform(scrollYProgress, [0, 1], ["-6%", "6%"]);
 
   return (
     <div
@@ -28,36 +26,30 @@ function MobileParallaxCard({ project }) {
       className="relative mb-5 aspect-[16/10] w-full overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 md:hidden"
     >
       <motion.img
-        style={{ y: imgY, scale: imgScale }}
+        style={{ y: imgY }}
         src={project.image}
         alt={project.title}
         loading="lazy"
-        className="h-full w-full object-cover will-change-transform"
+        decoding="async"
+        className="h-[114%] -top-[7%] relative w-full object-cover will-change-transform transform-gpu"
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" />
 
-      {/* Animated Mobile Metric Pills */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.3 }}
-        transition={{ duration: 0.5, delay: 0.12 }}
-        className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2"
-      >
+      <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5">
           {project.metrics.slice(0, 2).map((m) => (
             <span
               key={m.label}
-              className="rounded-full border border-white/15 bg-black/65 backdrop-blur-md px-3 py-1 font-mono-code text-[10px] text-zinc-200"
+              className="rounded-full border border-white/15 bg-black/80 px-3 py-1 font-mono-code text-[10px] text-zinc-200"
             >
               {m.value} {m.label}
             </span>
           ))}
         </div>
-        <span className="rounded-full border border-white/15 bg-black/65 backdrop-blur-md px-2.5 py-1 font-mono-code text-[10px] uppercase text-zinc-300">
+        <span className="rounded-full border border-white/15 bg-black/80 px-2.5 py-1 font-mono-code text-[10px] uppercase text-zinc-300">
           INSPECT
         </span>
-      </motion.div>
+      </div>
     </div>
   );
 }
