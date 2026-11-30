@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { X, ArrowUpRight } from "lucide-react";
 import { useLenis } from "lenis/react";
@@ -7,13 +7,28 @@ import { useCanHover } from "../../hooks/useCanHover";
 export default function CaseStudyModal({ project, onClose }) {
   const canHover = useCanHover();
   const lenis = useLenis();
+  const scrollContainerRef = useRef(null);
 
   useEffect(() => {
     if (!project) return;
 
-    // Lock background body scroll & pause Lenis smooth scroll
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    // Save exact scroll offset and lock both <html> and <body>
+    const scrollY = window.scrollY;
+    const html = document.documentElement;
+    const body = document.body;
+
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyPosition = body.style.position;
+    const prevBodyTop = body.style.top;
+    const prevBodyWidth = body.style.width;
+
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.width = "100%";
+
     lenis?.stop();
 
     const handleKeyDown = (e) => {
@@ -22,7 +37,13 @@ export default function CaseStudyModal({ project, onClose }) {
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      document.body.style.overflow = prevOverflow;
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
+      body.style.position = prevBodyPosition;
+      body.style.top = prevBodyTop;
+      body.style.width = prevBodyWidth;
+
+      window.scrollTo(0, scrollY);
       lenis?.start();
       window.removeEventListener("keydown", handleKeyDown);
     };
@@ -31,7 +52,11 @@ export default function CaseStudyModal({ project, onClose }) {
   return (
     <AnimatePresence>
       {project && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div
+          onWheel={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6"
+        >
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -41,16 +66,18 @@ export default function CaseStudyModal({ project, onClose }) {
             className="fixed inset-0 bg-black/80 backdrop-blur-md"
           />
 
-          {/* Scrollable Modal Sheet (data-lenis-prevent allows native wheel/touch scroll inside) */}
+          {/* Scrollable Card Container */}
           <motion.div
+            ref={scrollContainerRef}
             data-lenis-prevent
             initial={{ opacity: 0, y: 60, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 60, scale: 0.96 }}
             transition={{ type: "spring", stiffness: 280, damping: 28 }}
-            className="relative z-10 max-h-[92dvh] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl border border-white/15 bg-[#111114] p-6 sm:p-10 shadow-2xl"
+            style={{ WebkitOverflowScrolling: "touch" }}
+            className="relative z-10 max-h-[88dvh] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl border border-white/15 bg-[#111114] p-6 sm:p-10 shadow-2xl"
           >
-            {/* Mobile Swipe Handle Pill (Drag here to dismiss without blocking content scroll) */}
+            {/* Mobile Swipe Handle Pill */}
             {!canHover && (
               <motion.div
                 drag="y"
