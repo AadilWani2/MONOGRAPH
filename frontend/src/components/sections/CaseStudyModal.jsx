@@ -1,9 +1,32 @@
+import { useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { X, ArrowUpRight } from "lucide-react";
+import { useLenis } from "lenis/react";
 import { useCanHover } from "../../hooks/useCanHover";
 
 export default function CaseStudyModal({ project, onClose }) {
   const canHover = useCanHover();
+  const lenis = useLenis();
+
+  useEffect(() => {
+    if (!project) return;
+
+    // Lock background body scroll & pause Lenis smooth scroll
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    lenis?.stop();
+
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      lenis?.start();
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [project, lenis, onClose]);
 
   return (
     <AnimatePresence>
@@ -18,24 +41,31 @@ export default function CaseStudyModal({ project, onClose }) {
             className="fixed inset-0 bg-black/80 backdrop-blur-md"
           />
 
-          {/* Modal Sheet (Swipe-down to dismiss on mobile, desktop untouched) */}
+          {/* Scrollable Modal Sheet (data-lenis-prevent allows native wheel/touch scroll inside) */}
           <motion.div
+            data-lenis-prevent
             initial={{ opacity: 0, y: 60, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 60, scale: 0.96 }}
             transition={{ type: "spring", stiffness: 280, damping: 28 }}
-            drag={!canHover ? "y" : false}
-            dragConstraints={{ top: 0, bottom: 0 }}
-            dragElastic={{ top: 0, bottom: 0.6 }}
-            onDragEnd={(_e, info) => {
-              if (!canHover && (info.offset.y > 110 || info.velocity.y > 500)) {
-                onClose();
-              }
-            }}
-            className="relative z-10 max-h-[92dvh] w-full max-w-4xl overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-white/15 bg-[#111114] p-6 sm:p-10 shadow-2xl"
+            className="relative z-10 max-h-[92dvh] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl border border-white/15 bg-[#111114] p-6 sm:p-10 shadow-2xl"
           >
-            {/* Mobile Swipe Handle Pill */}
-            <div className="mx-auto mb-5 h-1.5 w-12 rounded-full bg-white/20 sm:hidden" />
+            {/* Mobile Swipe Handle Pill (Drag here to dismiss without blocking content scroll) */}
+            {!canHover && (
+              <motion.div
+                drag="y"
+                dragConstraints={{ top: 0, bottom: 0 }}
+                dragElastic={{ top: 0, bottom: 0.8 }}
+                onDragEnd={(_e, info) => {
+                  if (info.offset.y > 70 || info.velocity.y > 400) {
+                    onClose();
+                  }
+                }}
+                className="flex justify-center pb-5 pt-1 cursor-grab active:cursor-grabbing sm:hidden"
+              >
+                <div className="h-1.5 w-12 rounded-full bg-white/25" />
+              </motion.div>
+            )}
 
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -51,7 +81,7 @@ export default function CaseStudyModal({ project, onClose }) {
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="rounded-full border border-white/15 p-2.5 text-zinc-300 hover:bg-white/10 hover:text-white transition-colors"
+                className="rounded-full border border-white/15 p-2.5 text-zinc-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>

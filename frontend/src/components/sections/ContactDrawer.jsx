@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { X, CheckCircle2, Send } from "lucide-react";
+import { useLenis } from "lenis/react";
 import { portfolioService } from "../../services/portfolioService";
 
 export default function ContactDrawer({ open, onClose }) {
+  const lenis = useLenis();
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -12,6 +14,25 @@ export default function ContactDrawer({ open, onClose }) {
   });
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    lenis?.stop();
+
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      lenis?.start();
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open, lenis, onClose]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -41,11 +62,12 @@ export default function ContactDrawer({ open, onClose }) {
           />
 
           <motion.div
+            data-lenis-prevent
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 280, damping: 30 }}
-            className="relative z-10 flex h-full w-full max-w-lg flex-col justify-between overflow-y-auto border-l border-white/15 bg-[#0E0E11] p-6 sm:p-10"
+            className="relative z-10 flex h-full w-full max-w-lg flex-col justify-between overflow-y-auto overscroll-contain border-l border-white/15 bg-[#0E0E11] p-6 sm:p-10"
           >
             <div>
               <div className="flex items-center justify-between">
@@ -55,7 +77,7 @@ export default function ContactDrawer({ open, onClose }) {
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-full border border-white/15 p-2 text-zinc-300 hover:bg-white/10"
+                  className="rounded-full border border-white/15 p-2 text-zinc-300 hover:bg-white/10 cursor-pointer"
                 >
                   <X className="h-5 w-5" />
                 </button>
